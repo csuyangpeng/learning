@@ -15,7 +15,8 @@ learning/
 │   ├── fusion_plan_markdown.zip                  # Markdown + 图片打包
 │   └── claude-code.md / claude-code-vscode-setup.md / deepseek-dsh-cli.md  # 其他笔记
 ├── .claude/skills/
-│   └── going-out-checklist/                      # 外出携带物品清单 skill
+│   ├── going-out-checklist/                      # 外出携带物品清单 skill
+│   └── kids-tutor/                               # 小学一/三年级辅导 skill(不直接给答案)
 └── README.md
 ```
 
@@ -28,6 +29,7 @@ learning/
 | [docs/deepseek-dsh-cli.md](docs/deepseek-dsh-cli.md) | `@deepseek-ai/dsh` CLI 的安装、`dsh web` 启动浏览器 UI、常用子命令 |
 | [docs/ai-engineer-roadmap.md](docs/ai-engineer-roadmap.md) | roadmap.sh AI Engineer 路线图梳理:LLM 基础、AI Models、Prompt/Context Engineering、Embeddings/Vector DB、RAG、AI Agents/MCP、多模态、评测与可观测性 |
 | [.claude/skills/going-out-checklist/SKILL.md](.claude/skills/going-out-checklist/SKILL.md) | 外出携带物品 skill:按场景/天数/天气生成分类勾选清单,`/going-out-checklist` 调用 |
+| [.claude/skills/kids-tutor/SKILL.md](.claude/skills/kids-tutor/SKILL.md) | 一年级/三年级小朋友辅导 skill:苏格拉底式提问引导,不直接给答案,`/kids-tutor` 调用 |
 
 ## 说明
 
