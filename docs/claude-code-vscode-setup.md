@@ -64,18 +64,25 @@ Claude Code 有两套**独立**的设置,作用域完全不同:
 {
   "env": {
     "ANTHROPIC_BASE_URL": "https://api.deepseek.com/anthropic",
-    "ANTHROPIC_AUTH_TOKEN": "<YOUR_DEEPSEEK_API_KEY>"
+    "ANTHROPIC_AUTH_TOKEN": "<YOUR_DEEPSEEK_API_KEY>",
+    "ANTHROPIC_MODEL": "deepseek-flash",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "deepseek-flash",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "deepseek-flash",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "deepseek-flash"
   },
-  "model": "deepseek-v4-flash-vision-exp",
+  "model": "deepseek-flash",
   "modelPicker": {
     "options": [
-      { "model": "deepseek-v4-flash", "label": "DeepSeek V4 Flash" },
-      { "model": "deepseek-v4-pro",   "label": "DeepSeek V4 Pro" },
-      { "model": "deepseek-v4-flash-vision-exp", "label": "DeepSeek V4 Flash Vision Exp", "description": "Vision-capable experimental" }
+      { "model": "deepseek-flash",  "label": "DeepSeek Flash (V4.1)" },
+      { "model": "deepseek-v4-pro", "label": "DeepSeek V4 Pro" }
     ],
     "replaceBuiltInOptions": true
   }
 }
 ```
+
+> **模型名变更(2026-09-10)**:Flash 的规范名已改为 `deepseek-flash`(指向 DeepSeek-V4.1-Flash,原生支持视觉)。旧名 `deepseek-v4-flash` / `deepseek-v4-flash-vision-exp` 仍作临时兼容别名可用,但别再写进配置;`deepseek-v4-pro` 名称不变。改完 `Ctrl+Shift+P` → `Developer: Reload Window` 生效。
+
+> **为什么要显式写这几个 env**:恢复会话时,若会话当初存的模型名 CLI 已不认识,会被**静默替换**成 `modelPicker` 阵容里最强的那项(实测会把退役的 `vision-exp` 会话换成 `deepseek-v4-pro`,悄悄跑掉 pro 用量)。`ANTHROPIC_MODEL` / `ANTHROPIC_DEFAULT_*_MODEL` 一旦有值,这段还原逻辑就被短路,不会再替换。机制与排查见 [claude-code.md](claude-code.md) 第 10.3 节。
 
 > ⚠️ 真实 token 别提交进任何仓库,也别贴到公开场合。占位符 `<YOUR_DEEPSEEK_API_KEY>` 即为安全写法。

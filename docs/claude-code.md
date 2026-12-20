@@ -261,11 +261,11 @@ claude mcp run <name>
     "ANTHROPIC_API_KEY": "<YOUR_API_KEY>",
     "MCP_TIMEOUT": "60000"
   },
-  "model": "deepseek-v4-flash-vision-exp",
+  "model": "deepseek-flash",
   "modelPicker": {
     "options": [
-      { "model": "deepseek-v4-flash", "label": "DeepSeek V4 Flash" },
-      { "model": "deepseek-v4-flash-vision-exp", "label": "DeepSeek V4 Flash Vision Exp", "description": "Vision-capable experimental" }
+      { "model": "deepseek-flash", "label": "DeepSeek Flash (V4.1)" },
+      { "model": "deepseek-v4-pro", "label": "DeepSeek V4 Pro" }
     ],
     "replaceBuiltInOptions": true
   },
@@ -281,6 +281,8 @@ claude mcp run <name>
 
 - `env` — 设会话环境变量,避免包 wrapper 脚本。token 等凭据建议放 `settings.local.json`,别进共享/提交的文件。
 - `model` / `modelPicker` — 默认模型与下拉选项(本仓库接 DeepSeek 时用)。
+
+> **模型名变更(2026-09-10)**:DeepSeek 把 Flash 的规范模型名改为 **`deepseek-flash`**(指向 DeepSeek-V4.1-Flash,V4.1 已原生支持视觉)。旧名 `deepseek-v4-flash`、`deepseek-v4-flash-vision-exp` 目前仍作**临时兼容别名**可用,但对应模型已下线、请求会被路由到 V4.1-Flash,官方未公布别名移除日期。`deepseek-v4-pro` 名称不变。`base_url` 与 API key 都不用动,只改 `model` 字符串。
 - `permissions` — allow/deny/ask,见第 7 节。
 - `hooks` — 钩子配置,见第 9 节。
 - MCP 配置组:`enableAllProjectMcpServers` 一键放行项目 `.mcp.json` 的所有 server;`enabledMcpjsonServers`(白名单)、`disabledMcpjsonServers`(黑名单)、`deniedMcpServers`(企业级拒绝)。
@@ -292,6 +294,54 @@ claude mcp run <name>
 - **不需要两处重复配置**。一条边界详解见 [claude-code-vscode-setup.md](claude-code-vscode-setup.md)。
 
 > ⚠️ 真实 API token 别提交进任何仓库,也别贴到公开场合,一律用 `<YOUR_X_TOKEN>` 占位符。
+
+### 10.3 踩坑:resume 会静默把模型换成别的(2026-09-12)
+
+**现象**:一直用 Flash,但 DeepSeek 用量里冒出大量 `deepseek-v4-pro`,而且是**整块会话**在跑 pro(不是逐条交替)。
+
+**原因**:恢复会话(`claude -c` / 扩展里的 resume)时,Claude Code 会尝试还原该会话当初存的模型。若那个模型名**本版本 CLI 已不认识**,还原结果被判 `unknown_family` / declined,于是静默换成回退目标。会话记录(transcript)里会留下原文:
+
+```
+Session model deepseek-v4-flash-vision-exp could not be restored
+(not a model this version of Claude Code recognizes) — using deepseek-v4-pro instead.
+```
+
+CLI 里对应逻辑(二进制字符串可搜):
+
+```js
+var ge={unknown_family:"not a model this version of Claude Code recognizes", ...};
+function R7(e,o,t,r=...){ if(bke())return; let i=Z(e,o);
+  if(i.kind==="declined"){ let d=o&&_r(o)||"the default model";
+    t?.(`Session model ${i.model} could not be restored (${ge[i.reason]}) — using ${d} instead.`); return }
+  return i.model }
+```
+
+回退目标落在 `modelPicker` 阵容里**最强/最靠上**的那一项(此处为推断,旁证:改动阵容后日志里仍是 `vision-exp → deepseek-v4-pro`,因为 pro 还在阵容里)。所以**模型退役 + resume 两件事叠加**才触发。
+
+**注意**:这和 `switchModelsOnFlag` 无关。后者是「消息被安全分类器 flag 时自动换模型续聊,关掉则暂停会话」(默认 `true`),是另一套逐条兜底逻辑。
+
+**规避**:在 `env` 里显式钉住模型。`bke()` 只要发现 `ANTHROPIC_MODEL` 或任一 `ANTHROPIC_DEFAULT_*_MODEL` 有值,就短路掉整段还原逻辑:
+
+```json
+"env": {
+  "ANTHROPIC_MODEL": "deepseek-flash",
+  "ANTHROPIC_DEFAULT_FABLE_MODEL": "deepseek-flash",
+  "ANTHROPIC_DEFAULT_OPUS_MODEL": "deepseek-flash",
+  "ANTHROPIC_DEFAULT_SONNET_MODEL": "deepseek-flash",
+  "ANTHROPIC_DEFAULT_HAIKU_MODEL": "deepseek-flash"
+}
+```
+
+`ANTHROPIC_DEFAULT_{FABLE,OPUS,SONNET,HAIKU}_MODEL` 同时是各档位的别名映射目标,所以子代理要 `opus` 档时也拿到 flash。手动从 `/model` 选具体模型 ID 仍有效。
+
+**排查方法**:会话记录在 `~/.claude/projects/<项目>/<session>.jsonl`,每行的 `message.model` 就是该次请求实际用的模型。
+
+```bash
+# 查有没有被静默替换过
+grep -rho 'Session model [^"]*could not be restored[^"]*' ~/.claude/projects/ | sort -u
+```
+
+顺带:退役模型名会被 CLI 按已知改名映射修正(如 `deepseek-v4-flash` → `deepseek-flash`,无害);真正出问题的是 `vision-exp` 这类**没有被映射规则覆盖**的名字。
 
 ## 11. CLAUDE.md 最佳实践
 
